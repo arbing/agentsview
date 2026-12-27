@@ -1349,6 +1349,8 @@ func providerFactoryForDef(def AgentDef) ProviderFactory {
 		return newCursorProviderFactory(def)
 	case AgentCursorIDE:
 		return newCursorIDEProviderFactory(def)
+	case AgentOctop:
+		return newOctopProviderFactory(def)
 	case AgentChatGPT:
 		return newImportOnlyProviderFactory(def)
 	case AgentDeepSeekTUI:

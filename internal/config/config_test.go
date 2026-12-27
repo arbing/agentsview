@@ -3325,6 +3325,38 @@ func TestResolveDirs_EvenerPrecedence(t *testing.T) {
 	})
 }
 
+func TestResolveDirs_OctopHome(t *testing.T) {
+	t.Run("default and OCTOP_HOME override", func(t *testing.T) {
+		dir := setupTestEnv(t)
+		home := canonicalTempDir(t)
+		setTestHome(t, home)
+		t.Setenv("OCTOP_HOME", "")
+		writeConfig(t, dir, map[string]any{})
+
+		cfg, err := LoadMinimal()
+		require.NoError(t, err)
+		assert.Equal(t, []string{filepath.Join(home, ".octop")},
+			cfg.ResolveDirs(parser.AgentOctop))
+
+		octopHome := filepath.Join(canonicalTempDir(t), "custom-octop")
+		t.Setenv("OCTOP_HOME", octopHome)
+		cfg, err = LoadMinimal()
+		require.NoError(t, err)
+		assert.Equal(t, []string{octopHome}, cfg.ResolveDirs(parser.AgentOctop))
+	})
+
+	t.Run("config root", func(t *testing.T) {
+		dir := setupTestEnv(t)
+		t.Setenv("OCTOP_HOME", "")
+		want := filepath.Join(canonicalTempDir(t), "configured-octop")
+		writeConfig(t, dir, map[string]any{"octop_dirs": []string{want}})
+		cfg, err := LoadMinimal()
+		require.NoError(t, err)
+		assert.Equal(t, []string{want}, cfg.ResolveDirs(parser.AgentOctop))
+		assert.True(t, cfg.IsUserConfigured(parser.AgentOctop))
+	})
+}
+
 func TestResolveDirs_CodebuffRootEnvVar(t *testing.T) {
 	t.Run("FREEBUFF_CONFIG_DIR re-roots the projects default", func(t *testing.T) {
 		dir := setupTestEnv(t)

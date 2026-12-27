@@ -1,0 +1,1 @@
+{"type":"ai","data":{"type":"ai","content":"Checking running containers.","tool_calls":[{"name":"execute","args":{"command":"docker ps"},"id":"call_1","type":"tool_call"}],"response_metadata":{"model_name":"fuzz-model"}}}

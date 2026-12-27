@@ -4126,6 +4126,56 @@ schemas keep their existing ordering behavior.
   2026-10-10 with synthetic S3 fixtures: separately imported roots retain
   their saved IDs and stars through same-root format and layout changes.
 
+## Octop (`octop`)
+
+- **Format:** A shared SQLite database `octop.db` under `OCTOP_HOME`
+  (default `~/.octop`). AgentsView discovers `<root>/octop.db` and does not
+  resolve Octop's optional `database.sqlite_path` override (which Octop reads
+  from `OCTOP_DATABASE_SQLITE_PATH` relative to `OCTOP_HOME`). One `threads`
+  row is one session. `thread_messages` stores the projected conversation
+  ordered by integer `seq` and row `id`, with each `message_json` holding a
+  LangChain serialized message (`type` and `data`): `human` user turns with
+  `data.content` as text or text blocks, `ai` assistant turns with
+  `data.content`, `data.tool_calls` (`id`, `name`, `args`),
+  `data.reasoning_content` or `data.additional_kwargs.reasoning_content`, and
+  `tool` result rows carrying `data.tool_call_id` and `data.status` (`success`
+  or `error`). `threads.created_at`, `threads.last_active`, and
+  `thread_messages.created_at` are NOT NULL Unix seconds (written as integers
+  by Octop's `now_ts()`; fractional seconds are also handled). Only `title`
+  and `model_ref` on `threads` are nullable. Empty threads (no
+  `thread_messages` rows) are skipped; deleted threads disappear from
+  `threads` and `thread_messages` via hard DELETE.
+- **Evidence:** `source`.
+- **Upstream:** Clone `https://github.com/TencentCloud/Octop.git` at revision
+  `ba107b303fd5e539f0a7fadb72e378f5bde28f13`; checked on 2026-12-27 against
+  [`src/octop/infra/db/migrate.py`](https://github.com/TencentCloud/Octop/blob/ba107b303fd5e539f0a7fadb72e378f5bde28f13/src/octop/infra/db/migrate.py)
+  (schema for `threads`, `thread_messages`, and `usage_log`),
+  [`src/octop/infra/utils/paths.py`](https://github.com/TencentCloud/Octop/blob/ba107b303fd5e539f0a7fadb72e378f5bde28f13/src/octop/infra/utils/paths.py)
+  (`OCTOP_HOME` default and `<home>/octop.db` layout), and
+  [`src/octop/config.py`](https://github.com/TencentCloud/Octop/blob/ba107b303fd5e539f0a7fadb72e378f5bde28f13/src/octop/config.py)
+  ([`src/octop/config.py`](https://github.com/TencentCloud/Octop/blob/ba107b303fd5e539f0a7fadb72e378f5bde28f13/src/octop/config.py)
+  `OCTOP_DATABASE_SQLITE_PATH` resolution), and
+  [`src/octop/infra/db/repos/threads.py`](https://github.com/TencentCloud/Octop/blob/ba107b303fd5e539f0a7fadb72e378f5bde28f13/src/octop/infra/db/repos/threads.py)
+  (thread inserts and DELETEs) and
+  [`src/octop/infra/db/repos/_base.py`](https://github.com/TencentCloud/Octop/blob/ba107b303fd5e539f0a7fadb72e378f5bde28f13/src/octop/infra/db/repos/_base.py)
+  (`now_ts()` returns `int(time.time())`). Cross-checked
+  with a local `octop.db` sample (1 thread, 7 messages, `PRAGMA quick_check` = `ok`).
+- **Usage and cost:** `ai` messages carry `usage_metadata.input_tokens`
+  (inclusive of cached input), `output_tokens`, `input_token_details.cache_read`
+  and `cache_creation`, and `output_token_details.reasoning`, supplemented by
+  `additional_kwargs.context_usage` when token detail maps are absent.
+  The parser subtracts `cache_read` and `cache_creation` from `input_tokens` so
+  `input_tokens` reports uncached input, and uses `usage_metadata.input_tokens`
+  for `ContextTokens`. Messages with null `usage_metadata` carry no token
+  counts. `usage_log` aggregates those same model calls per turn (`model_calls`
+  count per row; a sample row's totals equal the sum of its turn's
+  `usage_metadata` values) and is intentionally not added to session usage
+  alongside `usage_metadata` to avoid double counting. No
+  recorded cost is stored, so pricing uses the catalog.
+- **Agentsview:** `internal/parser/octop.go` and
+  `internal/parser/octop_provider.go`; HTTP remote sync stays disabled because
+  `octop.db` stores user and provider credentials beside transcripts.
+
 ## Cursor IDE (`cursor-ide`)
 
 - **Format:** A shared VS Code-style global-state SQLite database

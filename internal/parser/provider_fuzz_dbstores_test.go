@@ -17,6 +17,14 @@ import (
 
 func init() {
 	registerProviderFuzzTarget(providerFuzzTarget{
+		agent: AgentOctop,
+		place: placeOctopFuzzInput,
+		seeds: []providerFuzzSeed{
+			{file: "octop/user_text.json", want: "List the running containers."},
+			{file: "octop/tool_call.json", want: "Checking running containers."},
+		},
+	})
+	registerProviderFuzzTarget(providerFuzzTarget{
 		agent: AgentFreebuffDesktop,
 		place: placeFreebuffDesktopFuzzInput,
 		seeds: []providerFuzzSeed{
@@ -336,6 +344,31 @@ func placeKiroIDEFuzzInput(t *testing.T, root string, data []byte) {
 }
 
 func FuzzProviderFreebuffDesktop(f *testing.F) { fuzzProvider(f, AgentFreebuffDesktop) }
+
+func FuzzProviderOctop(f *testing.F) { fuzzProvider(f, AgentOctop) }
+
+// placeOctopFuzzInput writes data as the message_json body of the only
+// thread_messages row in an otherwise valid octop.db.
+func placeOctopFuzzInput(t *testing.T, root string, data []byte) {
+	t.Helper()
+	if data == nil {
+		data = []byte{}
+	}
+	conn, err := sql.Open("sqlite3", filepath.Join(root, OctopDBRelPath))
+	require.NoError(t, err)
+	defer conn.Close()
+	_, err = conn.Exec(octopTestDDL)
+	require.NoError(t, err)
+	_, err = conn.Exec(`
+		INSERT INTO threads (thread_id, title, created_at, last_active, model_ref)
+		VALUES ('thr_fuzz', 'Fuzz thread', 1793085718, 1793085729, 'fuzz-model')`)
+	require.NoError(t, err)
+	_, err = conn.Exec(`
+		INSERT INTO thread_messages (thread_id, seq, message_id, role, message_json, created_at)
+		VALUES ('thr_fuzz', 1, 'm_fuzz', 'ai', ?, 1793085719)`,
+		string(data))
+	require.NoError(t, err)
+}
 
 func placeFreebuffDesktopFuzzInput(t *testing.T, root string, data []byte) {
 	t.Helper()

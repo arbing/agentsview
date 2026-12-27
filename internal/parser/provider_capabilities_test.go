@@ -128,6 +128,14 @@ func TestProviderCapabilitiesStoredMemberFreshnessListingMatchConsumers(t *testi
 			assert.Equal(t, dbPath, container)
 			continue
 		}
+		if agent == AgentOctop {
+			assert.Equal(t, CapabilitySupported, got)
+			dbPath := filepath.Join(root, OctopDBRelPath)
+			container, ok := ResolveStoredMemberFreshnessContainer(provider, dbPath)
+			assert.True(t, ok)
+			assert.Equal(t, dbPath, container)
+			continue
+		}
 		if agent == AgentHermes || agent == AgentAugureDesktop {
 			assert.Equal(t, CapabilitySupported, got)
 			if agent == AgentAugureDesktop {

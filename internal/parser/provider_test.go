@@ -169,6 +169,7 @@ func TestStoredSourceHintCapabilitiesMatchConsumers(t *testing.T) {
 		AgentZCode:     true,
 		AgentZed:       true,
 		AgentCline:     true,
+		AgentOctop:     true,
 	}
 
 	for _, factory := range ProviderFactories() {

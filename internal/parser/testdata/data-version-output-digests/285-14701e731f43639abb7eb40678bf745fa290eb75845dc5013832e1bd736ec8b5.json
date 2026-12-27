@@ -1,0 +1,9 @@
+{
+  "version": 285,
+  "digest": "14701e731f43639abb7eb40678bf745fa290eb75845dc5013832e1bd736ec8b5",
+  "providers": {
+    "octop": {
+      "octop.db": "c49ad0c62d68e28e0e15b8aba369224a649d5005b7410937267d8395e0e0aacd"
+    }
+  }
+}
