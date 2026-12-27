@@ -4126,6 +4126,44 @@ schemas keep their existing ordering behavior.
   2026-10-10 with synthetic S3 fixtures: separately imported roots retain
   their saved IDs and stars through same-root format and layout changes.
 
+## Alma (`alma`)
+
+- **Format:** A shared SQLite database `chat_threads.db` under Alma's data
+  directory (`ALMA_DATA_DIR` overrides; otherwise
+  `~/Library/Application Support/alma` on macOS, `$XDG_CONFIG_HOME/alma` or
+  `~/.config/alma` on Linux, and `%APPDATA%\alma` on Windows). One
+  `chat_threads` row is one session. Its `metadata.activePath` array lists the
+  message IDs on the active branch; `chat_messages` rows store a JSON `parts`
+  array per message (`text`, `reasoning`, and `tool-*`/`dynamic-tool` parts
+  carrying input, output, and error text). `workspaces` supplies the working
+  directory and `worktree_branch`. Subagent messages stay in the same thread
+  but carry `metadata.subagentTaskId`, and `parent_tool_call_id` links them to
+  the parent session's `Task` tool call.
+- **Evidence:** `no-public-source`.
+- **Upstream:** Alma's repositories and documentation were searched
+  2026-12-27; no public schema documentation or source repository for the
+  desktop app was found. Evidence comes from direct read-only inspection of a
+  live local `chat_threads.db` (macOS, 84MB, `PRAGMA quick_check` = `ok`) and
+  the app's bundled server code: `chat_threads`, `chat_messages`,
+  `usage_records`, `aux_usage_records`, and `workspaces` tables, plus an
+  optional `thread_trash` table. Threads with `is_incognito = 1` and threads
+  listed in `thread_trash` are excluded. `usage_records.input_tokens` counts
+  cached input, so the parser subtracts `cached_input_tokens` and
+  `cache_write_input_tokens` to recover uncached input; `reasoning_tokens` is a
+  breakdown of `output_tokens`, not an addition.
+- **Usage and cost:** Per-message token counts come from `usage_records`
+  matched by `message_id`; subagent messages have no usage rows. A
+  `usage_records` row sums every model call made while producing the message,
+  while `chat_messages.metadata.usage.inputTokens` records the final call's
+  context size, which supplies `ContextTokens`. Auxiliary calls (for example
+  title generation) live in `aux_usage_records` and are emitted as
+  session-level usage events keyed by row ID. No recorded cost is stored, so
+  pricing uses the catalog.
+- **Agentsview:** `internal/parser/alma.go` and
+  `internal/parser/alma_provider.go`; HTTP remote sync stays disabled because
+  `chat_threads.db` also stores provider credentials and application state
+  beside transcripts.
+
 ## Cursor IDE (`cursor-ide`)
 
 - **Format:** A shared VS Code-style global-state SQLite database

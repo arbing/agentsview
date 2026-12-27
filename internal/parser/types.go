@@ -102,6 +102,7 @@ const (
 	AgentFreebuff       AgentType = "freebuff"
 	AgentCrush          AgentType = "crush"
 	AgentMuse           AgentType = "muse"
+	AgentAlma           AgentType = "alma"
 )
 
 const AgentDeepSeekHarness AgentType = "deepseek-harness"
@@ -1333,6 +1334,22 @@ var Registry = []AgentDef{
 		DefaultDirs:       []string{".local/share/muse/sessions"},
 		IDPrefix:          "muse:",
 		FileBased:         true,
+	},
+	{
+		// Alma stores every conversation in chat_threads.db under its
+		// platform data directory. ALMA_DATA_DIR points directly at the
+		// directory containing that database.
+		Type:              AgentAlma,
+		DisplayName:       "Alma",
+		EnvVar:            "ALMA_DATA_DIR",
+		ConfigKey:         "alma_dirs",
+		DefaultDirs:       almaDefaultDirs(),
+		IDPrefix:          almaIDPrefix,
+		FileBased:         true,
+		PeriodicReconcile: true,
+		// chat_threads.db stores transcript content beside app state and
+		// credentials. Copying the raw database would retain deleted pages.
+		RemoteSyncExcluded: true,
 	},
 }
 

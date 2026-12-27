@@ -24,6 +24,14 @@ func init() {
 		},
 	})
 	registerProviderFuzzTarget(providerFuzzTarget{
+		agent: AgentAlma,
+		place: placeAlmaFuzzInput,
+		seeds: []providerFuzzSeed{
+			{file: "alma/user_text.json", want: "List the open pull requests."},
+			{file: "alma/tool_call.json", want: "Reading the parser now."},
+		},
+	})
+	registerProviderFuzzTarget(providerFuzzTarget{
 		agent: AgentGoose,
 		place: placeGooseFuzzInput,
 		seeds: []providerFuzzSeed{
@@ -337,6 +345,8 @@ func placeKiroIDEFuzzInput(t *testing.T, root string, data []byte) {
 
 func FuzzProviderFreebuffDesktop(f *testing.F) { fuzzProvider(f, AgentFreebuffDesktop) }
 
+func FuzzProviderAlma(f *testing.F) { fuzzProvider(f, AgentAlma) }
+
 func placeFreebuffDesktopFuzzInput(t *testing.T, root string, data []byte) {
 	t.Helper()
 	newFreebuffDesktopTestStore(t, root, "demo").write(t, freebuffDesktopTestThread{
@@ -345,4 +355,33 @@ func placeFreebuffDesktopFuzzInput(t *testing.T, root string, data []byte) {
 			Role: "user", Parts: string(data), TS: freebuffDesktopTestTS,
 		}},
 	})
+}
+
+// placeAlmaFuzzInput writes data as the message JSON body of the only
+// chat_messages row in an otherwise valid chat_threads.db.
+func placeAlmaFuzzInput(t *testing.T, root string, data []byte) {
+	t.Helper()
+	if data == nil {
+		data = []byte{}
+	}
+	conn, err := sql.Open("sqlite3", filepath.Join(root, AlmaDBRelPath))
+	require.NoError(t, err)
+	defer conn.Close()
+	_, err = conn.Exec(almaTestDDL)
+	require.NoError(t, err)
+	_, err = conn.Exec(`
+		INSERT INTO chat_threads
+			(id, title, model, reasoning_effort, metadata, created_at,
+			 updated_at, is_incognito)
+		VALUES ('00000000-0000-4000-8000-000000000001', 'Fuzz thread',
+		        'fuzz-model', 'high', '{}', '2026-11-12T05:29:00.000Z',
+		        '2026-11-12T05:30:10.000Z', 0)`)
+	require.NoError(t, err)
+	_, err = conn.Exec(`
+		INSERT INTO chat_messages
+			(id, thread_id, message, timestamp, metadata, parent_tool_call_id)
+		VALUES ('m_fuzz', '00000000-0000-4000-8000-000000000001', ?,
+		        '2026-11-12T05:30:00.000Z', '{}', NULL)`,
+		string(data))
+	require.NoError(t, err)
 }

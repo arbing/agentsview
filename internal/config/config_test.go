@@ -3325,6 +3325,36 @@ func TestResolveDirs_EvenerPrecedence(t *testing.T) {
 	})
 }
 
+func TestResolveDirs_AlmaXDGConfigHome(t *testing.T) {
+	home := canonicalTempDir(t)
+	setTestHome(t, home)
+	t.Setenv("ALMA_DATA_DIR", "")
+	t.Setenv("XDG_CONFIG_HOME", "")
+
+	cfg, err := Default()
+	require.NoError(t, err)
+	assert.Equal(t, []string{
+		filepath.Join(home, "Library", "Application Support", "alma"),
+		filepath.Join(home, ".config", "alma"),
+		filepath.Join(home, "AppData", "Roaming", "alma"),
+	}, cfg.ResolveDirs(parser.AgentAlma))
+
+	configHome := canonicalTempDir(t)
+	t.Setenv("XDG_CONFIG_HOME", configHome)
+	cfg, err = Default()
+	require.NoError(t, err)
+	assert.Equal(t, []string{
+		filepath.Join(home, "Library", "Application Support", "alma"),
+		filepath.Join(configHome, "alma"),
+		filepath.Join(home, "AppData", "Roaming", "alma"),
+	}, cfg.ResolveDirs(parser.AgentAlma))
+
+	t.Setenv("XDG_CONFIG_HOME", "relative-config")
+	cfg, err = Default()
+	require.NoError(t, err)
+	assert.Equal(t, filepath.Join(home, ".config", "alma"), cfg.ResolveDirs(parser.AgentAlma)[1])
+}
+
 func TestResolveDirs_CodebuffRootEnvVar(t *testing.T) {
 	t.Run("FREEBUFF_CONFIG_DIR re-roots the projects default", func(t *testing.T) {
 		dir := setupTestEnv(t)

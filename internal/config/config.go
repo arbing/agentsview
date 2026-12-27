@@ -1788,6 +1788,17 @@ func (l Loader) Default() (Config, error) {
 				dirs = []string{filepath.Join(stateHome, "evener")}
 			}
 		}
+		// Alma follows the XDG config directory on Linux only. Its macOS and
+		// Windows defaults stay under the platform application data folders.
+		if def.Type == parser.AgentAlma && root == "" {
+			if configHome := l.env.Get("XDG_CONFIG_HOME"); filepath.IsAbs(configHome) {
+				for i, rel := range DefaultDirsForHome(def, home) {
+					if filepath.Clean(rel) == filepath.Join(".config", "alma") {
+						dirs[i] = filepath.Join(configHome, "alma")
+					}
+				}
+			}
+		}
 		// CRUSH_GLOBAL_DATA and XDG_DATA_HOME override Crush's default
 		// data directory following the upstream XDG conventions.
 		if def.Type == parser.AgentCrush && root == "" {

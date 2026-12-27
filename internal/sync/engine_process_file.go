@@ -1570,6 +1570,7 @@ func (e *Engine) processProviderFile(
 					parser.IsRegularFile(providerDiscoveredPath(source))
 			sharedContainerExists := (file.Agent == parser.AgentTrae ||
 				file.Agent == parser.AgentCursorIDE ||
+				file.Agent == parser.AgentAlma ||
 				file.Agent == parser.AgentShelley ||
 				file.Agent == parser.AgentZed) &&
 				parser.IsRegularFile(providerDiscoveredPath(source))
@@ -1640,6 +1641,7 @@ func (e *Engine) processProviderFile(
 		file.Agent == parser.AgentCline ||
 		(file.Agent == parser.AgentOmnigent && outcome.ForceReplace) ||
 		(file.Agent == parser.AgentCursorIDE && outcome.ForceReplace) ||
+		(file.Agent == parser.AgentAlma && outcome.ForceReplace) ||
 		(file.Agent == parser.AgentTrae && !e.forceParse)) &&
 		outcome.ResultSetComplete && len(outcome.SourceErrors) == 0 {
 		missingMembers, err = e.providerSourceMissingSessionOwnershipsForCompleteResultWithPreserved(
@@ -1746,7 +1748,8 @@ func (e *Engine) processProviderFile(
 		unresolvedForkEpoch:      unresolvedForkEpoch,
 	}
 	if (file.Agent == parser.AgentOmnigent ||
-		file.Agent == parser.AgentCursorIDE) && cacheSkip && cleanCache &&
+		file.Agent == parser.AgentCursorIDE ||
+		file.Agent == parser.AgentAlma) && cacheSkip && cleanCache &&
 		!e.forceParseRequested(file) &&
 		outcome.ResultSetComplete && len(outcome.SourceErrors) == 0 &&
 		fingerprint.Hash != "" {

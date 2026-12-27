@@ -2723,7 +2723,8 @@ func providerVirtualSourceContainerExists(path string) bool {
 // and container parses are cached only after their member writes commit.
 func providerPersistentSharedContainerSource(source parser.SourceRef) bool {
 	return parser.IsOmnigentContainerSource(source) ||
-		parser.IsCursorIDEContainerSource(source)
+		parser.IsCursorIDEContainerSource(source) ||
+		parser.IsAlmaContainerSource(source)
 }
 
 func providerDeletedPhysicalSQLiteSource(
@@ -14674,7 +14675,8 @@ func (e *Engine) providerSessionSourceMtime(
 			return 0
 		}
 	}
-	if def.Type == parser.AgentCursorIDE && fingerprint.Hash != "" {
+	if (def.Type == parser.AgentCursorIDE ||
+		def.Type == parser.AgentAlma) && fingerprint.Hash != "" {
 		// SourceMtime is an equality-only change token (see the Codebuff
 		// branch): folding the member content digest in lets the watcher's
 		// polling fallback see an edit that leaves lastUpdatedAt untouched.
@@ -14700,12 +14702,11 @@ func providerSourceMtimeNeedsFingerprint(agent parser.AgentType) bool {
 	case parser.AgentPositAssistant, parser.AgentQoder:
 		// These providers store sidecars whose mtimes the plain path stat misses.
 		return true
-	case parser.AgentCursorIDE:
-		// A "state.vscdb#<composer>" virtual path cannot be stat'ed. The
-		// path-shape check already routes it through the member fingerprint
-		// because Windsurf's database shares the state.vscdb name; this
-		// entry makes cursor-ide's session-watcher token independent of
-		// that coincidence.
+	case parser.AgentCursorIDE, parser.AgentAlma:
+		// A "<database>#<member>" virtual path cannot be stat'ed. The
+		// path-shape check routes most of these through the member
+		// fingerprint already; this entry keeps the session-watcher token
+		// independent of that path-shape convention.
 		return true
 	default:
 		// RooCode is deliberately absent: its fingerprint content-hashes
